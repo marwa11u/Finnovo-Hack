@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String
+  role      Role     @default(VIEWER)
+  createdAt DateTime @default(now())
+
+  @@map("users")
+}
+
+model LoanApplication {
+  id             String              @id @default(cuid())
+  applicantName  String
+  cin            String              @unique
+  phone          String
+  email          String
+  loanAmount     Float
+  loanType       LoanType
+  purpose        String
+  termMonths     Int
+  monthlyIncome  Float
+  creditScore    Int?
+  dtiRatio       Float?
+  riskScore      Float?
+  totalAssets    Float?
+  status         LoanStatus          @default(PENDING)
+  createdAt      DateTime            @default(now())
+  documents      LoanDocument[]
+  debateMessages AgentDebateMessage[]
+
+  @@map("loan_applications")
+}
+
+model LoanDocument {
+  id            String          @id @default(cuid())
+  applicationId String
+  application   LoanApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fileName      String
+  fileType      DocType
+  filePath      String
+  aiVerified    Boolean         @default(false)
+  extractedData Json?
+  createdAt     DateTime        @default(now())
+
+  @@map("loan_documents")
+}
+
+model AgentDebateMessage {
+  id            String          @id @default(cuid())
+  applicationId String
+  application   LoanApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  agentName     String
+  agentRole     AgentRole
+  content       String          @db.Text
+  toolOutput    Json?
+  messageIndex  Int
+  createdAt     DateTime        @default(now())
+
+  @@map("agent_debate_messages")
+}
+
+model AgentConfiguration {
+  id         String   @id @default(cuid())
+  agentName  String   @unique
+  parameters Json
+  enabled    Boolean  @default(true)
+
+  @@map("agent_configurations")
+}
+
+model PolicyDocument {
+  id         String   @id @default(cuid())
+  name       String
+  type       String
+  filePath   String
+  vectorized Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@map("policy_documents")
+}
+
+enum Role {
+  ADMIN
+  AGENT
+  VIEWER
+}
+
+enum LoanType {
+  PERSONAL
+  HOUSING
+  AUTO
+  BUSINESS
+  EDUCATION
+}
+
+enum LoanStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  UNDER_REVIEW
+}
+
+enum DocType {
+  CIN
+  SALARY_CERTIFICATE
+  PAYSLIP
+  CNSS_HISTORY
+  BANK_STATEMENT
+  QUOTE
+  PROOF_OF_ADDRESS
+  SPOUSE_CIN
+  SPOUSE_EMPLOYMENT
+  OTHER
+}
+
+enum AgentRole {
+  COMPLIANCE_OFFICER
+  CUSTOMER_ADVOCATE
+  RISK_MANAGER
+  PRODUCT_STRATEGIST
+  LOAN_OFFICER
+}
